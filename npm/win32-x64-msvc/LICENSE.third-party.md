@@ -48,19 +48,22 @@ procedural-macro crates that only run at compile time. The binary embeds the sam
 | syn | 3.0.9 | MIT OR Apache-2.0 |
 | unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 |
 | unicode-segmentation | 1.13.3 | MIT OR Apache-2.0 |
-| windows | 0.62.2 | MIT OR Apache-2.0 |
-| windows-collections | 0.3.2 | MIT OR Apache-2.0 |
-| windows-core | 0.62.2 | MIT OR Apache-2.0 |
-| windows-future | 0.3.2 | MIT OR Apache-2.0 |
-| windows-implement | 0.60.2 | MIT OR Apache-2.0 |
-| windows-interface | 0.59.3 | MIT OR Apache-2.0 |
+| windows | 0.101.0 | MIT OR Apache-2.0 |
+| windows-collections | 0.101.0 | MIT OR Apache-2.0 |
+| windows-core | 0.101.0 | MIT OR Apache-2.0 |
+| windows-future | 0.101.0 | MIT OR Apache-2.0 |
+| windows-implement | 0.101.0 | MIT OR Apache-2.0 |
+| windows-interface | 0.101.0 | MIT OR Apache-2.0 |
 | windows-link | 0.2.1 | MIT OR Apache-2.0 |
+| windows-link | 0.101.0 | MIT OR Apache-2.0 |
 | windows-native-keyring-store | 1.1.0 | MIT OR Apache-2.0 |
-| windows-numerics | 0.3.1 | MIT OR Apache-2.0 |
-| windows-result | 0.4.1 | MIT OR Apache-2.0 |
-| windows-strings | 0.5.1 | MIT OR Apache-2.0 |
+| windows-numerics | 0.101.0 | MIT OR Apache-2.0 |
+| windows-reference | 0.101.0 | MIT OR Apache-2.0 |
+| windows-result | 0.101.0 | MIT OR Apache-2.0 |
+| windows-strings | 0.101.0 | MIT OR Apache-2.0 |
 | windows-sys | 0.61.2 | MIT OR Apache-2.0 |
-| windows-threading | 0.2.1 | MIT OR Apache-2.0 |
+| windows-threading | 0.101.0 | MIT OR Apache-2.0 |
+| windows-time | 0.101.0 | MIT OR Apache-2.0 |
 | zeroize | 1.9.1 | Apache-2.0 OR MIT |
 
 ## License texts
@@ -1190,7 +1193,7 @@ Used by: `nohash-hasher 0.2.0`, `zeroize 1.9.1`
 
 ### Apache License 2.0 (`Apache-2.0`)
 
-Used by: `windows 0.62.2`, `windows-collections 0.3.2`, `windows-core 0.62.2`, `windows-future 0.3.2`, `windows-implement 0.60.2`, `windows-interface 0.59.3`, `windows-link 0.2.1`, `windows-numerics 0.3.1`, `windows-result 0.4.1`, `windows-strings 0.5.1`, `windows-sys 0.61.2`, `windows-threading 0.2.1`
+Used by: `windows 0.101.0`, `windows-collections 0.101.0`, `windows-core 0.101.0`, `windows-future 0.101.0`, `windows-implement 0.101.0`, `windows-interface 0.101.0`, `windows-link 0.2.1`, `windows-link 0.101.0`, `windows-numerics 0.101.0`, `windows-reference 0.101.0`, `windows-result 0.101.0`, `windows-strings 0.101.0`, `windows-sys 0.61.2`, `windows-threading 0.101.0`, `windows-time 0.101.0`
 
 ```text
                                  Apache License
