@@ -3,13 +3,17 @@ use std::sync::Arc;
 use napi::bindgen_prelude::*;
 use napi_derive::napi;
 
-use crate::entry_builder::create_entry;
+use crate::entry_builder::{create_entry, ensure_target_username};
 use crate::options::EntryOptions;
 use crate::result::{into_deleted, into_napi, into_optional, reject_coded};
 
 #[napi]
 pub struct AsyncEntry {
   inner: Arc<keyring_core::Entry>,
+  // Username to record on a target-based Windows credential after a write (see
+  // `ensure_target_username`). Empty for specifier-based entries and non-Windows
+  // builds, where the store already keeps the username. Internal state only.
+  target_username: String,
 }
 
 #[napi]
@@ -34,6 +38,7 @@ impl AsyncEntry {
         None,
         options.as_ref(),
       ))?),
+      target_username: username,
     })
   }
 
@@ -58,6 +63,7 @@ impl AsyncEntry {
         Some(&target),
         options.as_ref(),
       ))?),
+      target_username: username,
     })
   }
 
@@ -78,6 +84,7 @@ impl AsyncEntry {
       EntryTask {
         inner: self.inner.clone(),
         kind: TaskKind::SetPassword(password),
+        target_username: self.target_username.clone(),
       },
       signal,
     )
@@ -96,6 +103,7 @@ impl AsyncEntry {
       EntryTask {
         inner: self.inner.clone(),
         kind: TaskKind::SetSecret(secret.to_vec()),
+        target_username: self.target_username.clone(),
       },
       signal,
     )
@@ -167,6 +175,9 @@ impl AsyncEntry {
       EntryTask {
         inner: self.inner.clone(),
         kind: TaskKind::DeleteCredential,
+        // Unused for deletes; the field exists so the set tasks can record the
+        // username on target-based Windows credentials.
+        target_username: String::new(),
       },
       signal,
     )
@@ -189,6 +200,9 @@ enum TaskKind {
 pub struct EntryTask {
   inner: Arc<keyring_core::Entry>,
   kind: TaskKind,
+  // Username recorded on a target-based Windows credential after a write; see
+  // `ensure_target_username`. Unused for deletes.
+  target_username: String,
 }
 
 // Password task
@@ -239,12 +253,18 @@ impl Task for EntryTask {
   type JsValue = Option<bool>;
 
   fn compute(&mut self) -> Result<Self::Output> {
+    let inner = &self.inner;
+    let username = &self.target_username;
     Ok(match self.kind {
-      TaskKind::DeleteCredential => into_deleted(self.inner.delete_credential()).map(Some),
-      TaskKind::SetPassword(ref password) => {
-        into_napi(self.inner.set_password(password)).map(|()| None)
-      }
-      TaskKind::SetSecret(ref secret) => into_napi(self.inner.set_secret(secret)).map(|()| None),
+      TaskKind::DeleteCredential => into_deleted(inner.delete_credential()).map(Some),
+      TaskKind::SetPassword(ref password) => into_napi(inner.set_password(password)).map(|()| {
+        ensure_target_username(inner, username);
+        None
+      }),
+      TaskKind::SetSecret(ref secret) => into_napi(inner.set_secret(secret)).map(|()| {
+        ensure_target_username(inner, username);
+        None
+      }),
     })
   }
 

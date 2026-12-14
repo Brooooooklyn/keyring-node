@@ -49,23 +49,42 @@ pub(crate) fn create_entry(
     None => keyring_core::Entry::new(service, user).map_err(anyhow::Error::from)?,
   };
 
-  // On Windows, when using the target modifier, the username needs to be preserved
-  // by creating a placeholder credential and setting the username attribute explicitly.
-  // This is because credentials with explicit targets don't have specifiers in keyring v4.
-  // When the actual password is set later, set_secret will read and preserve these attributes.
-  #[cfg(target_os = "windows")]
-  if target.is_some() {
-    // Create a temporary credential with empty password
-    if entry.set_secret(&[]).is_ok() {
-      // Set the username attribute so it's preserved when the real password is set
-      let mut attrs = HashMap::new();
-      attrs.insert("username", user);
-      entry.update_attributes(&attrs).ok();
-    }
-  }
-
   Ok(entry)
 }
+
+/// Record the username on a target-based Windows credential after its secret is
+/// written.
+///
+/// A credential created through the `target` modifier has no keyring specifiers,
+/// so `windows-native-keyring-store` cannot derive its `username` attribute and
+/// would otherwise store it empty, making `findCredentials` report a blank
+/// account. Constructing the entry must not touch the store (that used to be
+/// done with a placeholder write that clobbered any existing credential), so the
+/// username is instead attached right after a real write, when the credential
+/// exists and `update_attributes` preserves its secret.
+///
+/// The store only loses the username on the first write of a credential; later
+/// writes read it back from the stored attributes, so this is normally a cheap
+/// no-op after the first. It is a no-op on every other platform and for
+/// specifier-based entries, where the store already keeps the username. A
+/// failure here is not fatal: the password has already been stored, and losing
+/// only the account label is better than failing the write.
+#[cfg(target_os = "windows")]
+pub(crate) fn ensure_target_username(entry: &keyring_core::Entry, username: &str) {
+  // Specifier-based entries carry their username in the store already; only
+  // target-based entries (no specifiers) need this.
+  if entry.get_specifiers().is_some() {
+    return;
+  }
+  let mut attrs = HashMap::new();
+  attrs.insert("username", username);
+  // Best effort: ignore errors (e.g. the credential was deleted concurrently).
+  let _ = entry.update_attributes(&attrs);
+}
+
+#[cfg(not(target_os = "windows"))]
+#[inline]
+pub(crate) fn ensure_target_username(_entry: &keyring_core::Entry, _username: &str) {}
 
 /// Build an entry directly from the store pinned in the options, failing
 /// loudly if that store cannot be constructed.
