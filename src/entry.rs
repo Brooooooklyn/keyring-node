@@ -1,13 +1,17 @@
 use napi::bindgen_prelude::*;
 use napi_derive::napi;
 
-use crate::entry_builder::create_entry;
+use crate::entry_builder::{create_entry, ensure_target_username};
 use crate::options::EntryOptions;
 use crate::result::{into_deleted, into_napi, into_optional, reject_coded};
 
 #[napi]
 pub struct Entry {
   inner: keyring_core::Entry,
+  // Username to record on a target-based Windows credential after a write (see
+  // `ensure_target_username`). Empty for specifier-based entries and non-Windows
+  // builds, where the store already keeps the username. Internal state only.
+  target_username: String,
 }
 
 #[napi]
@@ -27,6 +31,7 @@ impl Entry {
   ) -> Result<Self, String> {
     Ok(Self {
       inner: into_napi(create_entry(&service, &username, None, options.as_ref()))?,
+      target_username: username,
     })
   }
 
@@ -51,6 +56,7 @@ impl Entry {
         Some(&target),
         options.as_ref(),
       ))?,
+      target_username: username,
     })
   }
 
@@ -64,6 +70,7 @@ impl Entry {
   /// application wrote the ambiguous credential.
   pub fn set_password(&self, password: String) -> Result<(), String> {
     into_napi(self.inner.set_password(&password))?;
+    ensure_target_username(&self.inner, &self.target_username);
     Ok(())
   }
 
@@ -77,6 +84,7 @@ impl Entry {
   /// application wrote the ambiguous credential.
   pub fn set_secret(&self, secret: &[u8]) -> Result<(), String> {
     into_napi(self.inner.set_secret(secret))?;
+    ensure_target_username(&self.inner, &self.target_username);
     Ok(())
   }
 
@@ -405,6 +413,14 @@ fn find_credentials_(
     // get password blob
     let blob_pointer: *const u8 = credential.CredentialBlob;
     let blob_len: usize = credential.CredentialBlobSize as usize;
+    // A credential with an empty secret (CredentialBlobSize == 0) can carry a
+    // null CredentialBlob pointer, and `slice::from_raw_parts` requires a
+    // non-null, aligned pointer even for a zero-length slice. Return an empty
+    // password instead of invoking undefined behavior; this mirrors the
+    // empty-blob handling in windows-native-keyring-store.
+    if blob_len == 0 || blob_pointer.is_null() {
+      return Ok(String::new());
+    }
     let blob = unsafe { std::slice::from_raw_parts(blob_pointer, blob_len) };
     // 3rd parties may write credential data with an odd number of bytes,
     // so we make sure that we don't try to decode those as utf16
@@ -464,7 +480,7 @@ fn find_credentials_(
     }
 
     CredFree(p_credentials as *mut _);
-    return Ok(credentials_vec);
+    Ok(credentials_vec)
   }
 }
 
