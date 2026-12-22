@@ -202,7 +202,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Start VM
-        uses: cross-platform-actions/action@v1.8.0
+        uses: cross-platform-actions/action@v1.9.0
         with:
           operating_system: freebsd
           version: '15.0'
